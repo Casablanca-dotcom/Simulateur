@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulateur de crédit AGR / TPE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+<style>
+:root{--bg:#f4f6f3;--card:#fff;--ink:#14231f;--mute:#5a6b66;--line:#d8dfdb;--acc:#0e6b5a;--acc-ink:#fff;--acc2:#a86a12;--soft:#e4efeb;--warn:#8a4b00;--warnbg:#fbf0dc;--err:#a3261c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1816;--card:#18241f;--ink:#e8efec;--mute:#9bada7;--line:#2c3c36;--acc:#4fc4a8;--acc-ink:#07211b;--acc2:#e2a14a;--soft:#1f342d;--warn:#f1c27d;--warnbg:#33281a;--err:#ff8f84}}
+:root[data-theme="dark"]{--bg:#0f1816;--card:#18241f;--ink:#e8efec;--mute:#9bada7;--line:#2c3c36;--acc:#4fc4a8;--acc-ink:#07211b;--acc2:#e2a14a;--soft:#1f342d;--warn:#f1c27d;--warnbg:#33281a;--err:#ff8f84}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "IBM Plex Sans",system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+main{max-width:880px;margin:0 auto;padding:28px 18px 48px}
+h1,h2{font-family:"IBM Plex Serif",Georgia,serif;font-weight:600;margin:0}
+h1{font-size:clamp(1.7rem,5vw,2.4rem);line-height:1.15;margin-bottom:24px}
+h2{font-size:1.35rem}
+.lead{color:var(--mute);margin:10px 0 28px;max-width:56ch}
+.hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.big{all:unset;box-sizing:border-box;cursor:pointer;display:block;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:28px 24px;min-height:190px;text-align:center}
+.big:hover{border-color:var(--acc)}
+.big:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+.big b{display:block;font:600 2.6rem/1 "IBM Plex Serif",Georgia,serif;color:var(--acc);margin-bottom:12px}
+.big span{display:block;color:var(--mute)}
+.big em{display:block;font-style:normal;margin-top:14px;font-size:.9rem;color:var(--ink)}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
+.back{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+.back:hover{border-color:var(--acc)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.prods{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.field{margin-bottom:20px}
+.field label{display:flex;justify-content:space-between;font-weight:500;margin-bottom:6px;gap:10px}
+.field label small{font-weight:400;color:var(--mute)}
+.row{display:grid;grid-template-columns:1fr 150px;gap:14px;align-items:center}
+input[type=number],select{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+select{cursor:pointer}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.err{color:var(--err);font-size:.9rem;min-height:1.2em;margin-top:4px}
+.res{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--soft);border-radius:10px;padding:14px 16px}
+.kpi small{display:block;color:var(--mute);font-size:.85rem}
+.kpi strong{display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;font-family:"IBM Plex Serif",Georgia,serif}
+.kpi.main{grid-column:1/-1;background:var(--acc);color:var(--acc-ink)}
+.kpi.main small{color:inherit;opacity:.85}
+.kpi.main strong{font-size:2.3rem}
+.tag{display:inline-block;margin-top:16px;font-size:.85rem;padding:6px 10px;border-radius:8px;background:var(--soft)}
+.tag.est{background:var(--warnbg);color:var(--warn)}
+.notes{margin:16px 0 0;padding:0;list-style:none;font-size:.88rem;color:var(--mute)}
+.notes li{margin-bottom:6px}
+.foot{margin-top:26px;font-size:.85rem;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+.agr-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.agr-grp{display:flex;flex-direction:column;gap:6px}
+.agr-grp label{font-weight:500;font-size:.95rem}
+[hidden]{display:none!important}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.screen{animation:in .25s ease-out}@keyframes in{from{opacity:0}to{opacity:1}}}
+</style>
+</head>
+<body>
+<main>
+<section id="home" class="screen">
+  <div style="text-align:center">
+    <h1>Simulateur de crédit</h1>
+    <div class="hub">
+      <button class="big" data-go="agr"><b>AGR</b></button>
+      <button class="big" data-go="tpe"><b>TPE</b></button>
+      <button class="big" data-go="moumtaz"><b>Moumtaz</b></button>
+    </div>
+  </div>
+</section>
+
+<section id="sim" class="screen" hidden>
+  <div class="top"><button class="back" id="back" type="button">Retour</button><h2 id="title"></h2></div>
+  <div class="panel">
+    <div id="prodsWrap" hidden><div class="prods" id="prods" role="group" aria-label="Produit"></div></div>
+    
+    <div id="agrWrap" class="agr-opts" hidden>
+      <div class="agr-grp">
+        <label for="agrTypeSel">Type de crédit AGR</label>
+        <select id="agrTypeSel">
+          <option value="ps">Prêt Solidaire (PS)</option>
+          <option value="pie">Prêt Individuel</option>
+        </select>
+      </div>
+      <div class="agr-grp">
+        <label for="agrClientSel">Profil client</label>
+        <select id="agrClientSel">
+          <option value="nouveau">Nouveau client</option>
+          <option value="renouvelant">Client renouvelant</option>
+        </select>
+      </div>
+      <div class="agr-grp">
+        <label for="agrMaritalSel">État matrimonial (Assurance)</label>
+        <select id="agrMaritalSel">
+          <option value="celibataire">Célibataire (+6,50 DH)</option>
+          <option value="autre">Autres cas (+10,00 DH)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="moumtazWrap" class="agr-opts" hidden>
+      <div class="agr-grp">
+        <label for="moumtazClientSel">Profil client</label>
+        <select id="moumtazClientSel">
+          <option value="nouveau">Nouveau client</option>
+          <option value="renouvelant">Client renouvelant</option>
+        </select>
+      </div>
+      <div class="agr-grp">
+        <label for="moumtazMaritalSel">État matrimonial (Assurance)</label>
+        <select id="moumtazMaritalSel">
+          <option value="celibataire">Célibataire (+6,50 DH)</option>
+          <option value="autre">Autres cas (+10,00 DH)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="m">Montant du crédit <small id="mHint"></small></label>
+      <div class="row"><input type="range" id="mr" aria-label="Montant (curseur)"><input type="number" id="m" inputmode="decimal" step="100"></div>
+      <div class="err" id="mErr" role="alert"></div>
+    </div>
+    <div class="field">
+      <label for="n">Durée en mois <small id="nHint"></small></label>
+      <div class="row"><input type="range" id="nr" aria-label="Durée (curseur)"><input type="number" id="n" inputmode="numeric" step="1"></div>
+      <div class="err" id="nErr" role="alert"></div>
+    </div>
+    <div id="out" hidden>
+      <div class="res" aria-live="polite">
+        <div class="kpi main"><small id="rEl">Mensualité (assurance incluse)</small><strong id="rE"></strong></div>
+        <div class="kpi"><small>Frais de dossier</small><strong id="rF"></strong></div>
+        <div class="kpi"><small>Total des échéances</small><strong id="rTot"></strong></div>
+        <div class="kpi"><small>Coût du crédit (intérêts + frais)</small><strong id="rC"></strong></div>
+      </div>
+      <ul class="notes" id="notesList"></ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+var DATA = {
+  "agr_nouveau": [
+    [3000, 6, 25.6414, 333.07, 552], [5000, 6, 25.6409, 441.79, 920], [7000, 6, 25.6412, 550.43, 1287],
+    [3000, 12, 25.7066, 333.11, 294], [5000, 12, 25.8224, 441.77, 489], [7000, 12, 25.6232, 550.42, 684],
+    [3000, 18, 25.8555, 333.09, 208], [5000, 18, 25.8557, 441.75, 346], [7000, 18, 25.5992, 550.51, 485],
+    [3000, 19, 25.8151, 333.08, 199], [5000, 19, 25.8147, 441.75, 331], [7000, 19, 25.5581, 550.5, 464],
+    [3000, 24, 26.0244, 333.13, 166], [5000, 24, 25.6657, 441.74, 275], [7000, 24, 25.5118, 550.43, 385],
+    [7100, 6, 25.5774, 519.51, 1306], [7200, 6, 25.7251, 524.4, 1324], [7500, 6, 25.5395, 539.15, 1379],
+    [8000, 6, 25.6407, 563.78, 1471], [9000, 6, 25.641, 613.01, 1655], [10000, 6, 25.6409, 662.23, 1839],
+    [12000, 6, 25.6408, 760.7, 2207], [14000, 6, 25.5325, 859.17, 2575], [15000, 6, 25.5397, 908.32, 2758],
+    [7100, 12, 25.6898, 519.48, 694], [7200, 12, 25.5127, 524.41, 704], [7500, 12, 25.7063, 539.15, 733],
+    [8000, 12, 25.5611, 563.78, 782], [9000, 12, 25.7063, 613.02, 880], [10000, 12, 25.6482, 662.27, 978],
+    [12000, 12, 25.561, 760.68, 1173], [14000, 12, 25.6232, 859.08, 1368], [15000, 12, 25.59, 908.32, 1466],
+    [7100, 18, 25.628, 519.54, 492], [7200, 18, 25.6563, 524.38, 498], [7500, 18, 25.736, 539.18, 519],
+    [8000, 18, 25.6313, 563.82, 554], [9000, 18, 25.6561, 613.02, 623], [10000, 18, 25.6761, 662.23, 692],
+    [12000, 18, 25.5563, 760.64, 830], [14000, 18, 25.5992, 859.15, 969], [15000, 18, 25.6163, 908.36, 1038],
+    [7100, 19, 25.6629, 555.88, 470], [7200, 19, 25.5151, 561.36, 477], [7500, 19, 25.5751, 577.67, 497],
+    [8000, 19, 25.5902, 604.84, 530], [9000, 19, 25.615, 659.17, 596], [10000, 19, 25.6351, 713.5, 662],
+    [12000, 19, 25.515, 822.16, 794], [14000, 19, 25.558, 930.92, 927], [15000, 19, 25.575, 985.25, 993],
+    [7500, 24, 25.6657, 577.65, 413], [10000, 24, 25.6656, 713.48, 550], [15000, 24, 25.5459, 985.22, 825],
+    [16000, 6, 23.0701, 873.75, 2914], [22000, 6, 23.0092, 1137.68, 4007], [30000, 6, 23.0507, 1489.56, 5464],
+    [16000, 12, 23.0399, 873.75, 1540], [22000, 12, 23.0499, 1137.7, 2118], [30000, 12, 23.0178, 1489.5, 2887],
+    [16000, 18, 23.031, 873.75, 1084], [22000, 18, 23.0621, 1137.71, 1491], [30000, 18, 23.0234, 1489.5, 2032],
+    [16000, 19, 23.7821, 874.28, 1043], [22000, 19, 23.7614, 1138.38, 1434], [30000, 19, 23.7669, 1490.49, 1955],
+    [16000, 24, 23.7698, 874.26, 864], [22000, 24, 23.8111, 1138.36, 1188], [30000, 24, 23.8001, 1490.5, 1620],
+    [16000, 36, 23.8161, 874.29, 641], [22000, 36, 23.796, 1138.38, 881], [30000, 36, 23.8013, 1490.5, 1201],
+    [35000, 6, 18.5037, 1524.42, 6266], [35000, 12, 18.5461, 1524.42, 3277], [35000, 18, 18.5385, 1524.38, 2283],
+    [40000, 6, 18.5148, 1717.84, 7160], [40000, 12, 18.5269, 1717.89, 3745], [40000, 18, 18.5385, 1717.85, 2609],
+    [48000, 6, 18.5212, 2027.42, 8592], [48000, 12, 18.5194, 2027.41, 4493], [48000, 18, 18.5385, 2027.44, 3131],
+    [31000, 19, 19.0241, 1528.09, 1938], [31000, 24, 19.054, 1528.15, 1593], [31000, 36, 19.0368, 1528.1, 1158],
+    [31000, 48, 19.0111, 1528.12, 945], [36000, 36, 19.0302, 1747.16, 1345], [36000, 48, 19.0223, 1747.15, 1097],
+    [42000, 19, 19.0155, 2010.01, 2626], [42000, 32, 19.0287, 2010, 1715], [42000, 48, 19.0152, 2010.02, 1280],
+    [48000, 19, 19.0266, 2272.86, 3001], [48000, 36, 19.0045, 2272.86, 1793], [48000, 48, 19.0099, 2272.9, 1463]
+  ],
+  "agr_renouvelant": [
+    [3000, 12, 25.7066, 313.11, 294], [3000, 15, 25.8359, 313.07, 242], [3000, 18, 25.8555, 313.09, 208],
+    [5000, 12, 25.8224, 421.77, 489], [5000, 15, 25.5986, 421.75, 403], [5000, 18, 25.8557, 421.75, 346],
+    [7000, 12, 25.6232, 530.42, 684], [7000, 15, 25.7511, 530.43, 564], [7000, 18, 25.5992, 530.51, 485],
+    [3000, 19, 25.8151, 313.08, 199], [3000, 24, 26.0244, 313.13, 166], [5000, 19, 25.8147, 421.75, 331],
+    [5000, 24, 25.6657, 421.74, 275], [6000, 19, null, 476.08, 397], [6000, 24, null, 476.08, 330],
+    [7000, 19, 25.5581, 530.5, 464], [7000, 24, 25.5118, 530.43, 385], [7500, 6, 23.102, 518.24, 1366],
+    [7500, 12, 23.1352, 518.25, 722], [7500, 18, 23.0843, 518.31, 508], [10000, 6, 23.0507, 641.04, 1822],
+    [10000, 12, 23.018, 641.03, 963], [10000, 18, 23.1449, 641.03, 678], [15000, 6, 23.1018, 886.5, 2732],
+    [15000, 12, 23.0178, 886.51, 1444], [15000, 18, 23.0841, 886.46, 1016], [7500, 19, 25.0947, 557.48, 495],
+    [7500, 24, 25.1864, 557.47, 411], [7500, 30, 25.1328, 557.47, 348], [10000, 19, 25.0946, 693.22, 659],
+    [10000, 24, 25.1263, 693.29, 548], [10000, 30, 25.0734, 693.21, 463], [15000, 24, 25.0663, 964.84, 821],
+    [15000, 30, 25.0141, 964.86, 695], [15000, 36, 25.0905, 964.87, 612], [15500, 6, 23.036, 831.77, 2823],
+    [15500, 12, 23.0292, 831.77, 1492], [15500, 15, 23.0439, 831.8, 1227], [15500, 18, 23.1154, 831.75, 1050],
+    [20000, 6, 23.0509, 1029.72, 3643], [20000, 12, 23.0179, 1029.69, 1925], [20000, 15, 23.0903, 1029.72, 1583],
+    [20000, 18, 23.0538, 1029.69, 1355], [25000, 6, 23.0203, 1249.62, 4553], [25000, 12, 23.0178, 1249.6, 2406],
+    [25000, 15, 23.0183, 1249.6, 1978], [25000, 18, 23.0356, 1249.64, 1694], [30000, 6, 23.0508, 1469.56, 5464],
+    [30000, 12, 23.0178, 1469.5, 2887], [30000, 15, 23.0303, 1469.55, 2374], [30000, 18, 23.0234, 1469.5, 2032],
+    [15500, 19, 25.1179, 833.17, 1022], [15500, 24, 25.0391, 833.1, 848], [15500, 30, 25.0102, 833.13, 718],
+    [15500, 36, 25.0566, 833.12, 632], [20000, 19, 25.0946, 1031.45, 1318], [20000, 24, 25.0362, 1031.48, 1095],
+    [20000, 30, 25.0734, 1031.44, 926], [20000, 36, 25.0905, 1031.48, 816], [25000, 19, 25.0224, 1251.78, 1647],
+    [25000, 24, 25.0182, 1251.8, 1368], [25000, 30, 25.0378, 1251.83, 1158], [25000, 36, 25.0205, 1251.79, 1019],
+    [30000, 19, 25.0345, 1472.18, 1977], [30000, 24, 25.0062, 1472.2, 1642], [30000, 30, 25.0141, 1472.16, 1389],
+    [30000, 36, 25.0321, 1472.16, 1223], [35000, 6, 17.0424, 1502.4, 6230], [35000, 12, 17.0547, 1502.35, 3246],
+    [35000, 18, 17.04, 1502.36, 2254], [40000, 6, 17.0425, 1695.55, 7119], [40000, 12, 17.0418, 1695.57, 3710],
+    [40000, 18, 17.0401, 1695.55, 2576], [48000, 6, 17.0066, 2004.67, 8543], [48000, 12, 17.0192, 2004.68, 4452],
+    [48000, 18, 17.0166, 2004.65, 3091], [35000, 19, 18.0535, 1681.82, 2169], [35000, 24, 18.0456, 1681.84, 1779],
+    [35000, 48, 18.0143, 1681.84, 1047], [40000, 19, 18.0133, 1900.67, 2479], [40000, 24, 18.0321, 1900.67, 2033],
+    [40000, 48, 18.0143, 1900.63, 1196], [48000, 19, 18.0133, 2250.82, 2975], [48000, 24, 18.0242, 2250.83, 2440],
+    [48000, 48, 18.0368, 2250.82, 1436]
+  ],
+  "tpe": {"TANMIA": {"durs": [36, 48, 60, 72, 84], "segs": [{"from": 0, "fee": [899.99, 0.016629], "rates": [14.5615, 14.4426, 14.3635, 14.3281, 14.289]}, {"from": 75000, "fee": [1500.01, 0.01662], "rates": [13.5247, 13.4054, 13.3324, 13.2827, 13.2519]}, {"from": 100000, "fee": [2000.01, 0.016587], "rates": [9.8739, 9.7861, 9.7332, 9.7021, 9.6765]}], "grid": [[51000, 1748.1, [1757.0, 1405.0, 1196.0, 1060.0, 964.0]], [55000, 1814.61, [1895.0, 1515.0, 1290.0, 1143.0, 1039.0]], [60000, 1897.75, [2067.0, 1653.0, 1408.0, 1247.0, 1134.0]], [65000, 1980.9, [2239.0, 1791.0, 1525.0, 1350.0, 1228.0]], [70000, 2064.06, [2412.0, 1928.0, 1642.0, 1454.0, 1323.0]], [80000, 2829.61, [2716.0, 2162.0, 1834.0, 1618.0, 1466.0]], [90000, 2995.81, [3055.0, 2433.0, 2063.0, 1820.0, 1650.0]], [100000, 3658.76, [3221.0, 2526.0, 2112.0, 1838.0, 1644.0]], [110000, 3824.63, [3543.0, 2779.0, 2323.0, 2021.0, 1808.0]], [120000, 3990.51, [3865.0, 3031.0, 2534.0, 2205.0, 1972.0]], [130000, 4156.37, [4187.0, 3284.0, 2745.0, 2389.0, 2136.0]], [140000, 4322.26, [4509.0, 3536.0, 2956.0, 2573.0, 2301.0]], [150000, 4488.13, [4831.0, 3789.0, 3167.0, 2756.0, 2465.0]]]}, "OTO": {"durs": [36, 48, 60, 72, 84], "segs": [{"from": 0, "fee": [1500.0, 0.01675], "rates": [13.5649, 13.3218, 13.1816]}, {"from": 100000, "fee": [2000.01, 0.016689], "rates": [10.2996, 10.1112, 10.0026]}], "grid": [[51000, 2354.28, [1733.0, 1377.0, 1165.0]], [55000, 2421.25, [1868.0, 1485.0, 1257.0]], [60000, 2505.01, [2038.0, 1619.0, 1371.0]], [65000, 2588.76, [2208.0, 1754.0, 1485.0]], [70000, 2672.53, [2378.0, 1889.0, 1599.0]], [80000, 2840.03, [2717.0, 2159.0, 1828.0]], [90000, 3007.52, [3057.0, 2429.0, 2056.0]], [100000, 3668.96, [3241.0, 2542.0, 2125.0]], [110000, 3835.83, [3565.0, 2796.0, 2337.0]], [120000, 4002.75, [3889.0, 3050.0, 2550.0]], [130000, 4169.62, [4213.0, 3304.0, 2762.0]], [140000, 4336.54, [4537.0, 3558.0, 2975.0]], [150000, 4503.42, [4861.0, 3812.0, 3187.0]]]}, "MILKIA_LOG": {"durs": [36, 48, 60, 72, 84], "segs": [{"from": 0, "fee": [1500.03, 0.008099], "rates": [13.22, 13.0118, 12.9051, 12.7961, 12.7383]}, {"from": 75000, "fee": [2000.0, 0.008092], "rates": [12.0398, 11.8404, 11.7357, 11.6461, 11.5883]}], "grid": [[51000, 1913.1, [1726.0, 1370.0, 1159.0, 1020.0, 922.0]], [55000, 1945.49, [1860.0, 1477.0, 1249.0, 1099.0, 994.0]], [60000, 1985.99, [2028.0, 1610.0, 1362.0, 1198.0, 1083.0]], [65000, 2026.48, [2196.0, 1744.0, null, 1297.0, 1172.0]], [70000, 2066.99, [2365.0, 1877.0, 1587.0, 1396.0, 1262.0]], [80000, 2647.32, [2660.0, 2102.0, 1770.0, 1551.0, 1396.0]], [90000, 2728.23, [2991.0, 2363.0, 1990.0, 1743.0, 1569.0]], [100000, 2809.15, [3322.0, 2625.0, 2210.0, 1936.0, 1742.0]]]}, "MILKIA_LOC": {"durs": [36, 48, 60, 72, 84], "segs": [{"from": 0, "fee": [1499.97, 0.024872], "rates": [13.8876, 13.6244, 13.4809, 13.3832, 13.2971]}, {"from": 100000, "fee": [2000.1, 0.024826], "rates": [12.0874, 11.8742, 11.7454, 11.6567, 11.5938]}], "grid": [[51000, 2768.44, [1742.0, 1387.0, 1175.0, 1036.0, 938.0]], [55000, 2867.92, [1878.0, 1495.0, 1267.0, 1117.0, 1011.0]], [60000, 2992.28, [2048.0, 1629.0, 1381.0, 1217.0, 1102.0]], [65000, 3116.64, [2218.0, 1764.0, 1495.0, 1318.0, 1193.0]], [70000, 3241.03, [2388.0, 1899.0, 1609.0, 1418.0, 1284.0]], [80000, 3489.72, [2727.0, 2169.0, 1838.0, 1619.0, 1466.0]], [90000, 3738.44, [3067.0, 2439.0, 2066.0, 1821.0, 1648.0]], [100000, 4482.66, [3328.0, 2629.0, 2214.0, 1939.0, 1746.0]], [110000, 4730.9, [3660.0, 2891.0, 2434.0, 2132.0, 1919.0]], [120000, 4979.17, [3991.0, 3153.0, 2654.0, 2325.0, 2093.0]], [130000, 5227.42, [4323.0, 3415.0, 2875.0, 2518.0, 2266.0]], [140000, 5475.68, [4655.0, 3677.0, 3095.0, 2711.0, 2440.0]], [150000, 5723.93, [4987.0, 3939.0, 3315.0, 2904.0, 2613.0]]]}}
+};
+
+var fmt = function(x){ return x.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}); };
+var fmtDH = function(x){ return fmt(x)+' DH'; };
+function pmtRate(i,n){ return i/(1-Math.pow(1+i,-n)); }
+
+/* ---------- AGR : tableau de simulation rectifié (.ods) & règles PDF ---------- */
+var AGR_PARAMS = {
+  nouveau: {
+    A:{c:{r:0.2601,b:0.83,s:0.0253,base:170.07,fee:0.05434},l:{r:0.255,b:0.83,s:0.0303,base:170.07,fee:0.05434}},
+    B:{c:{r:0.2613,b:0.29,s:0.0256,base:170.01,fee:0.04922},l:{r:0.2587,b:0.63,s:0.0275,base:170.06,fee:0.05434}},
+    C:{c:{r:0.2346,b:0.54,s:0.0231,base:170.03,fee:0.04398},l:{r:0.2423,b:0.59,s:0.0238,base:170.03,fee:0.04402}},
+    D:{c:{r:0.1873,b:2.16,s:0.0184,base:170.12,fee:0.03869},l:{r:0.1932,b:0.44,s:0.019,base:170.03,fee:0.04381}}
+  },
+  renouvelant: {
+    A:{c:{r:0.2621,b:0.69,s:0.024,base:150.06,fee:0.05434},l:{r:0.256,b:0.9,s:0.0287,base:150.08,fee:0.05434}},
+    B:{c:{r:0.2346,b:0.37,s:0.0232,base:150.06,fee:0.0491},l:{r:0.2554,b:0.95,s:0.0247,base:150.07,fee:0.05432}},
+    C:{c:{r:0.2346,b:0.6,s:0.0231,base:150.04,fee:0.04398},l:{r:0.2553,b:0.48,s:0.0255,base:150.02,fee:0.04407}},
+    D:{c:{r:0.1724,b:0.7,s:0.0169,base:150.03,fee:0.03864},l:{r:0.1834,b:-0.82,s:0.0182,base:149.92,fee:0.04377}}
+  }
+};
+
+var AGR_KEY = {nouveau:{}, renouvelant:{}};
+DATA.agr_nouveau.forEach(function(r){ AGR_KEY.nouveau[r[0]+'|'+r[1]] = r; });
+DATA.agr_renouvelant.forEach(function(r){ AGR_KEY.renouvelant[r[0]+'|'+r[1]] = r; });
+
+function agrCalc(M,n){
+  var cl = state.agrClient;
+  var tier = M<=7000?'A':M<=15000?'B':M<=30000?'C':'D';
+  var p = AGR_PARAMS[cl][tier][n<=18?'c':'l'];
+  var e = Math.round(M*pmtRate(p.r/12,n) + p.b + p.s*M/n);
+  var f = Math.round((p.base + p.fee*M)*100)/100;
+  var exact=false, notes=[];
+  var g = AGR_KEY[cl][M+'|'+n];
+  if(g){
+    exact=true; e=g[4];
+    if(g[3]!==null && !(M===5000 && n===19 && g[3]<50)) f=g[3];
+  } else {
+    /* hors tableau : formule recalibrée sur le nouveau tableau */
+  }
+  var ins = state.agrMarital==='celibataire' ? 6.50 : 10.00;
+  var eBase = e;
+  e = eBase + ins;
+  return {e:e,f:f,exact:exact,notes:notes,n:n,M:M};
+}
+
+
+/* ---------- PRÊT MOUMTAZ : données .ods (10 000 DH – 50 000 DH · 12 – 60 mois) ---------- */
+DATA.moumtaz = {
+  "bareme_1": [[10000, 12, 19.0157, 757.15, 939], [15000, 12, 19.0732, 982.93, 1409], [19900, 12, 19.0495, 1255, 1869], [10000, 15, 19.1071, 757.18, 769], [15000, 15, 19.0482, 982.9, 1153], [19900, 15, 19.0794, 1255.04, 1530], [10000, 18, 19.193, 757.22, 656], [15000, 18, 19.0724, 982.93, 983], [19900, 18, 19.0621, 1255, 1304], [10000, 19, 19.1601, 757.21, 626], [15000, 19, 19.0391, 982.9, 938], [19900, 19, 19.0014, 1254.95, 1244], [10000, 24, 19.0782, 757.17, 514], [15000, 24, 19.0782, 982.93, 771], [19900, 24, 19.0911, 1255.04, 1023], [10000, 30, 19.1358, 757.19, 430], [15000, 30, 19.014, 982.88, 644], [19900, 30, 19.0716, 1255.02, 855], [10000, 40, 19.0422, 757.16, 346], [15000, 40, 19.0422, 982.9, 519], [19900, 40, 19.0837, 1255.04, 689], [10000, 50, 19.0908, 757.17, 297], [15000, 50, 19.0325, 982.9, 445], [19900, 50, 19.0001, 1254.95, 590], [10000, 60, 19.1213, 757.18, 265], [15000, 60, 19.0646, 982.91, 397], [19900, 60, 19.0058, 1254.95, 526], [31000, 12, 16.5579, 1552.05, 2867], [33000, 12, 16.5066, 1642.43, 3051], [34900, 12, 16.5235, 1728.38, 3227], [31000, 15, 16.5141, 1551.98, 2339], [33000, 15, 16.5194, 1642.44, 2490], [34900, 15, 16.5006, 1728.35, 2633], [31000, 18, 16.5136, 1551.98, 1988], [33000, 18, 16.554, 1642.52, 2117], [34900, 18, 16.5081, 1728.36, 2238], [31000, 19, 16.5291, 1552.01, 1896], [34900, 19, 16.554, 1728.44, 2135], [31000, 24, 16.5517, 1552.05, 1551], [34900, 24, 16.545, 1728.42, 1746], [31000, 30, 16.5161, 1551.98, 1289], [34900, 30, 16.5073, 1728.36, 1451], [31000, 40, 16.544, 1552.04, 1030], [34900, 40, 16.5133, 1728.37, 1159], [31000, 50, 16.5296, 1552.01, 876], [34900, 50, 16.519, 1728.38, 986], [31000, 60, 16.5258, 1552, 775], [34900, 60, 16.5006, 1728.35, 872], [35000, 12, 16.0121, 1643.24, 3226], [40000, 12, 16.0183, 1856.55, 3687], [50000, 12, 16.027, 2283.22, 4609], [35000, 15, 16.0086, 1643.24, 2631], [40000, 15, 16.015, 1856.54, 3007], [50000, 15, 16.0241, 2283.2, 3759], [35000, 18, 16.0138, 1643.24, 2235], [40000, 18, 16.0466, 1856.61, 2555], [50000, 18, 16.019, 2283.2, 3193], [35000, 19, 16.0205, 1643.24, 2131], [45000, 19, 16.0263, 2069.89, 2740], [35000, 24, 16.0113, 1643.24, 1741], [45000, 24, 16.0351, 2069.9, 2239], [35000, 30, 16.0181, 1643.24, 1446], [45000, 30, 16.0122, 2069.87, 1859], [35000, 40, 16.0216, 1643.24, 1153], [45000, 40, 16.004, 2069.84, 1482], [35000, 50, 16.0112, 1643.24, 979], [45000, 50, 16.0227, 2069.89, 1259], [35000, 60, 16.0212, 1643.24, 865], [45000, 60, 16.0155, 2069.87, 1112], [20000, 12, 18.0642, 1157.68, 1867], [25000, 12, 18.0122, 1409.54, 2333], [30000, 12, 18.0353, 1661.49, 2800], [20000, 15, 18.0371, 1157.65, 1526], [25000, 15, 18.0013, 1409.52, 1907], [30000, 15, 18.0371, 1661.49, 2289], [20000, 18, 18.014, 1157.63, 1299], [25000, 18, 18.0322, 1409.56, 1624], [30000, 18, 18.0444, 1661.5, 1949], [20000, 19, 18.0679, 1157.68, 1240], [30000, 19, 18.007, 1661.45, 1859], [20000, 24, 18.0676, 1157.68, 1017], [30000, 24, 18.0369, 1661.49, 1525], [20000, 30, 18.0353, 1157.65, 848], [30000, 30, 18.0353, 1661.49, 1272], [20000, 40, 18.0499, 1157.65, 681], [30000, 40, 18.0196, 1661.47, 1021], [20000, 50, 18.0343, 1157.65, 582], [30000, 50, 18.0344, 1661.49, 873], [20000, 60, 18.0073, 1157.62, 517], [30000, 60, 18.0361, 1661.49, 776]],
+  "bareme_2": [[10000, 12, 20.5641, 777.75, 948], [15000, 12, 20.5641, 1004.16, 1422], [19900, 12, 20.5193, 1276.6, 1886], [10000, 15, 20.5252, 777.72, 777], [15000, 15, 20.584, 1004.17, 1166], [19900, 15, 20.5046, 1276.59, 1546], [10000, 18, 20.6333, 777.77, 664], [15000, 18, 20.5137, 1004.11, 995], [19900, 18, 20.5107, 1276.6, 1320], [10000, 19, 20.6056, 777.76, 634], [15000, 19, 20.6056, 1004.18, 951], [19900, 19, 20.5459, 1276.63, 1261], [10000, 24, 20.5355, 777.73, 522], [15000, 24, 20.5356, 1004.13, 783], [19900, 24, 20.5556, 1276.64, 1039], [10000, 30, 20.588, 777.75, 438], [15000, 30, 20.588, 1004.17, 657], [19900, 30, 20.5317, 1276.61, 871], [10000, 40, 20.6454, 777.77, 355], [15000, 40, 20.5864, 1004.17, 532], [19900, 40, 20.5165, 1276.6, 705], [10000, 50, 20.6519, 777.77, 306], [15000, 50, 20.5372, 1004.13, 458], [19900, 50, 20.5707, 1276.66, 608], [10000, 60, 20.6381, 777.77, 274], [15000, 60, 20.5268, 1004.12, 410], [19900, 60, 20.5324, 1276.61, 544], [31000, 12, 18.0166, 1574.07, 2893], [33000, 12, 18.0353, 1664.69, 3080], [34900, 12, 18.0187, 1750.73, 3257], [31000, 15, 18.0198, 1574.08, 2365], [33000, 15, 18.0425, 1664.69, 2518], [34900, 15, 18.0438, 1750.76, 2663], [31000, 18, 18.0463, 1574.12, 2014], [33000, 18, 18.0499, 1664.72, 2144], [34900, 18, 18.0268, 1750.73, 2267], [31000, 19, 18.009, 1574.06, 1921], [34900, 19, 18.026, 1750.73, 2163], [31000, 24, 18.0468, 1574.12, 1576], [34900, 24, 18.0325, 1750.75, 1774], [31000, 30, 18.0115, 1574.06, 1314], [34900, 30, 18.0479, 1750.76, 1480], [31000, 40, 18.0177, 1574.07, 1055], [34900, 40, 18.0319, 1750.75, 1188], [31000, 50, 18.0286, 1574.08, 902], [34900, 50, 18.0044, 1750.7, 1015], [31000, 60, 18.0435, 1574.12, 802], [34900, 60, 18.0486, 1750.76, 903], [35000, 12, 17.5063, 1665.43, 3256], [40000, 12, 17.5436, 1879.14, 3722], [50000, 12, 17.5262, 2306.39, 4652], [35000, 15, 17.5511, 1665.5, 2661], [40000, 15, 17.5447, 1879.14, 3041], [50000, 15, 17.5358, 2306.41, 3801], [35000, 18, 17.5324, 1665.48, 2264], [40000, 18, 17.5129, 1879.08, 2587], [50000, 18, 17.522, 2306.36, 3234], [35000, 19, 17.5453, 1665.5, 2160], [45000, 19, 17.5395, 2092.77, 2777], [35000, 24, 17.553, 1665.5, 1770], [45000, 24, 17.5236, 2092.73, 2275], [35000, 30, 17.5077, 1665.43, 1474], [45000, 30, 17.5018, 2092.69, 1895], [35000, 40, 17.5434, 1665.49, 1182], [45000, 40, 17.5145, 2092.72, 1519], [35000, 50, 17.5521, 1665.5, 1009], [45000, 50, 17.5012, 2092.69, 1296], [35000, 60, 17.525, 1665.47, 895], [45000, 60, 17.536, 2092.76, 1151], [20000, 12, 19.533, 1179.15, 1884], [25000, 12, 19.5329, 1431.43, 2355], [30000, 12, 19.5329, 1683.73, 2826], [20000, 15, 19.5513, 1179.17, 1543], [25000, 15, 19.5691, 1431.48, 1929], [30000, 15, 19.5218, 1683.72, 2314], [20000, 18, 19.5541, 1179.17, 1316], [25000, 18, 19.5541, 1431.46, 1645], [30000, 18, 19.5541, 1683.76, 1974], [20000, 19, 19.5227, 1179.14, 1256], [30000, 19, 19.5226, 1683.72, 1884], [20000, 24, 19.5352, 1179.15, 1033], [30000, 24, 19.5048, 1683.67, 1549], [20000, 30, 19.5915, 1179.2, 865], [30000, 30, 19.5004, 1683.67, 1296], [20000, 40, 19.5794, 1179.2, 698], [30000, 40, 19.5199, 1683.71, 1046], [20000, 50, 19.5272, 1179.14, 599], [30000, 50, 19.5562, 1683.76, 899], [20000, 60, 19.5456, 1179.17, 535], [30000, 60, 19.5173, 1683.71, 802]]
+};
+
+var MOUMTAZ_TIERS = {
+  "bareme_1": {
+    "10_20": { "c": { "r": 19.4426, "s": 0.0183, "b": 0.42 }, "l": { "r": 19.2719, "s": 0.0193, "b": 0.69 }, "fee": [[10000, 757.18], [15000, 982.91], [19900, 1255.00]] },
+    "20_30": { "c": { "r": 18.3390, "s": 0.0179, "b": -0.11 }, "l": { "r": 18.2742, "s": 0.0181, "b": 0.53 }, "fee": [[20000, 1157.65], [25000, 1409.54], [30000, 1661.48]] },
+    "30_35": { "c": { "r": 16.5851, "s": 0.0165, "b": 2.75 }, "l": { "r": 16.6601, "s": 0.0168, "b": 1.43 }, "fee": [[31000, 1552.01], [33000, 1642.46], [34900, 1728.38]] },
+    "35_50": { "c": { "r": 16.3015, "s": 0.0158, "b": -0.57 }, "l": { "r": 16.2422, "s": 0.0162, "b": -0.19 }, "fee": [[35000, 1643.24], [40000, 1856.57], [45000, 2069.88], [50000, 2283.21]] }
+  },
+  "bareme_2": {
+    "10_20": { "c": { "r": 20.7913, "s": 0.0207, "b": 0.77 }, "l": { "r": 20.8269, "s": 0.0207, "b": 0.79 }, "fee": [[10000, 777.75], [15000, 1004.15], [19900, 1276.62]] },
+    "20_30": { "c": { "r": 19.9251, "s": 0.0190, "b": 0.39 }, "l": { "r": 19.8044, "s": 0.0193, "b": 1.02 }, "fee": [[20000, 1179.17], [25000, 1431.46], [30000, 1683.72]] },
+    "30_35": { "c": { "r": 18.4024, "s": 0.0176, "b": -0.30 }, "l": { "r": 18.3581, "s": 0.0181, "b": -0.78 }, "fee": [[31000, 1574.09], [33000, 1664.70], [34900, 1750.74]] },
+    "35_50": { "c": { "r": 17.7962, "s": 0.0175, "b": 0.23 }, "l": { "r": 17.7186, "s": 0.0177, "b": 1.42 }, "fee": [[35000, 1665.48], [40000, 1879.12], [45000, 2092.73], [50000, 2306.39]] }
+  }
+};
+
+var MOUMTAZ_KEY = { bareme_1: {}, bareme_2: {} };
+DATA.moumtaz.bareme_1.forEach(function(r){ MOUMTAZ_KEY.bareme_1[r[0]+'|'+r[1]] = r; });
+DATA.moumtaz.bareme_2.forEach(function(r){ MOUMTAZ_KEY.bareme_2[r[0]+'|'+r[1]] = r; });
+
+function moumtazTierKey(M){
+  if(M < 20000) return "10_20";
+  if(M <= 30000) return "20_30";
+  if(M < 35000)  return "30_35";
+  return "35_50";
+}
+
+function moumtazCalc(M, n){
+  var bKey = state.moumtazClient === 'renouvelant' ? "bareme_1" : "bareme_2";
+  var tKey = moumtazTierKey(M);
+  var p = MOUMTAZ_TIERS[bKey][tKey][n <= 18 ? "c" : "l"];
+  var exact = false, notes = [];
+  var g = MOUMTAZ_KEY[bKey][M + "|" + n];
+  var e, f;
+  if(g){
+    exact = true;
+    e = g[4];
+    f = g[3];
+  } else {
+    /* hors tableau : mensualité recalibrée sur le tableau, frais interpolés entre les montants du tableau */
+    var i = p.r / 1200;
+    e = Math.round(M * pmtRate(i, n) + p.s * M / n + p.b);
+    var pts = MOUMTAZ_TIERS[bKey][tKey].fee, k = pts.length;
+    var j = 0;
+    while(j < k - 2 && M > pts[j+1][0]) j++;
+    f = pts[j][1] + (pts[j+1][1] - pts[j][1]) / (pts[j+1][0] - pts[j][0]) * (M - pts[j][0]);
+    f = Math.round(f * 100) / 100;
+  }
+  var ins = state.moumtazMarital === 'celibataire' ? 6.50 : 10.00;
+  e = e + ins;
+  return { e: e, f: f, exact: exact, notes: notes, n: n, M: M };
+}
+
+/* ---------- TPE : simulateur PDF (inchangé) ---------- */
+var TPE_PRODUCTS = [
+  {id:'milkia_t',label:'Milkia terrain',table:'MILKIA_LOG',mMin:10000,mMax:100000,nMin:12,nMax:60},
+  {id:'milkia_l',label:'Milkia logement',table:'MILKIA_LOG',mMin:10000,mMax:100000,nMin:12,nMax:96},
+  {id:'milkia_c',label:'Milkia local commercial',table:'MILKIA_LOC',mMin:10000,mMax:150000,nMin:12,nMax:96},
+  {id:'tanmia',label:'Tanmia',table:'TANMIA',mMin:50000,mMax:150000,nMin:12,nMax:84},
+  {id:'oto',label:'Tamwil OTO',table:'OTO',mMin:10000,mMax:150000,nMin:6,nMax:60}
+];
+var MILKIA_ODS_ECH = {24:3776,36:2655,48:2099,60:1767,72:1548,84:1394,96:1280};
+var MILKIA_ODS_LONG = {85:{t:11.0114,f:4019.32,e:1383},90:{t:11.0184,f:3969.32,e:1333},96:{t:11.0205,f:3916.32,e:1280}};
+
+function segOf(tb,M){ var s=tb.segs[0]; tb.segs.forEach(function(x){ if(M>=x.from) s=x; }); return s; }
+function interp(xs,ys,x){
+  var k=xs.length;
+  if(x<=xs[0]) return ys[0]+(ys[1]-ys[0])/(xs[1]-xs[0])*(x-xs[0]);
+  if(x>=xs[k-1]) return ys[k-1]+(ys[k-1]-ys[k-2])/(xs[k-1]-xs[k-2])*(x-xs[k-1]);
+  for(var i=0;i<k-1;i++){ if(x>=xs[i]&&x<=xs[i+1]) return ys[i]+(ys[i+1]-ys[i])/(xs[i+1]-xs[i])*(x-xs[i]); }
+}
+function tpeCalc(prod,M,n){
+  var tb = DATA.tpe[prod.table], seg = segOf(tb,M), notes=[], exact=false;
+  var r = interp(tb.durs,seg.rates,n);
+  var e = Math.round(M*pmtRate(r/1200,n));
+  var f = seg.fee[0]+seg.fee[1]*M;
+  var isMilkia = prod.table.indexOf('MILKIA')===0;
+  var row = null;
+  tb.grid.forEach(function(g){ if(g[0]===M) row=g; });
+  var j = tb.durs.indexOf(n);
+  if(row){ f=row[1]; if(j>=0 && row[2][j]!==null){ e=row[2][j]; exact=true; } }
+  if(prod.table==='MILKIA_LOG' && M===80000){
+    if(MILKIA_ODS_ECH[n]){ e=MILKIA_ODS_ECH[n]; exact=true; }
+    if(MILKIA_ODS_LONG[n]){ e=MILKIA_ODS_LONG[n].e; f=MILKIA_ODS_LONG[n].f; exact=true; }
+  } else if(isMilkia && n>84){
+    f = f + (e-11);
+  }
+  return {e:e,f:f,exact:exact,notes:notes,n:n,M:M};
+}
+
+/* ---------- Interface ---------- */
+/* ---------- Bip sonore (toujours actif, sans option) ---------- */
+var _ac=null,_lastBeep=0;
+function beep(freq,dur){
+  try{
+    var now=Date.now(); if(now-_lastBeep<120) return; _lastBeep=now;
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    if(!_ac) _ac=new AC();
+    if(_ac.state==='suspended') _ac.resume();
+    var o=_ac.createOscillator(), g=_ac.createGain();
+    o.type='sine'; o.frequency.value=freq||880;
+    g.gain.setValueAtTime(0.0001,_ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.2,_ac.currentTime+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,_ac.currentTime+(dur||0.12));
+    o.connect(g); g.connect(_ac.destination);
+    o.start(); o.stop(_ac.currentTime+(dur||0.12)+0.02);
+  }catch(e){}
+}
+document.addEventListener('click',function(e){ if(e.target.closest('button')) beep(660,0.08); });
+['m','mr','n','nr','agrTypeSel','agrClientSel','agrMaritalSel','moumtazClientSel','moumtazMaritalSel'].forEach(function(id){
+  var el=document.getElementById(id); if(el) el.addEventListener(el.tagName==='SELECT'?'change':'input',function(){ beep(880,0.1); });
+});
+
+var $ = function(id){ return document.getElementById(id); };
+var state = {mode:null,prod:null,agrType:'ps',agrClient:'nouveau',agrMarital:'celibataire',moumtazClient:'nouveau',moumtazMarital:'celibataire'};
+var cfg = {};
+
+function show(id){ ['home','sim'].forEach(function(s){ $(s).hidden = (s!==id); }); window.scrollTo(0,0); }
+
+function getAgrBounds(){
+  var M = +$('m').value || 1000;
+  if(state.agrType === 'ps'){
+    return {
+      mMin: 1000,
+      mMax: state.agrClient === 'nouveau' ? 13000 : 48000,
+      nMin: 3,
+      nMax: state.agrClient === 'nouveau' ? 24 : 48
+    };
+  } else {
+    var maxN = M <= 7000 ? 24 : (M <= 15000 ? 36 : 48);
+    return {
+      mMin: 1000,
+      mMax: 48000,
+      nMin: 6,
+      nMax: maxN
+    };
+  }
+}
+
+function updateAgrConfig(clampValues){
+  var b = getAgrBounds();
+  cfg = b;
+  var m=$('m'), mr=$('mr'), n=$('n'), nr=$('nr');
+  [m,mr].forEach(function(el){ el.min=b.mMin; el.max=b.mMax; });
+  [n,nr].forEach(function(el){ el.min=b.nMin; el.max=b.nMax; });
+  mr.step = 500; nr.step = 1;
+  $('mHint').textContent = '('+fmtDH(b.mMin)+' – '+fmtDH(b.mMax)+')';
+  $('nHint').textContent = '('+b.nMin+' – '+b.nMax+' mois)';
+  if(clampValues){
+    var mv = Math.min(Math.max(+m.value || b.mMin, b.mMin), b.mMax);
+    var nv = Math.min(Math.max(+n.value || b.nMin, b.nMin), b.nMax);
+    m.value=mv; mr.value=mv; n.value=nv; nr.value=nv;
+  }
+}
+
+function setConfig(c){
+  cfg=c;
+  var m=$('m'), mr=$('mr'), n=$('n'), nr=$('nr');
+  [m,mr].forEach(function(el){ el.min=c.mMin; el.max=c.mMax; });
+  [n,nr].forEach(function(el){ el.min=c.nMin; el.max=c.nMax; });
+  mr.step = c.mMax>60000?1000:500; nr.step=1;
+  $('mHint').textContent = '('+fmtDH(c.mMin)+' – '+fmtDH(c.mMax)+')';
+  $('nHint').textContent = '('+c.nMin+' – '+c.nMax+' mois)';
+  var mv=Math.min(Math.max(+m.value||c.mMin,c.mMin),c.mMax);
+  var nv=Math.min(Math.max(+n.value||c.nMin,c.nMin),c.nMax);
+  m.value=mv; mr.value=mv; n.value=nv; nr.value=nv;
+  compute();
+}
+
+function compute(){
+  if(state.mode==='moumtaz'){
+    cfg = {mMin:10000,mMax:50000,nMin:12,nMax:60};
+  }
+  if(state.mode==='agr'){
+    var b = getAgrBounds();
+    cfg = b;
+    $('n').min = b.nMin; $('n').max = b.nMax;
+    $('nr').min = b.nMin; $('nr').max = b.nMax;
+    $('mHint').textContent = '('+fmtDH(b.mMin)+' – '+fmtDH(b.mMax)+')';
+    $('nHint').textContent = '('+b.nMin+' – '+b.nMax+' mois)';
+  }
+  var M=+$('m').value, n=+$('n').value, ok=true;
+  $('mErr').textContent=''; $('nErr').textContent='';
+  if(!isFinite(M) || $('m').value===''|| M<cfg.mMin || M>cfg.mMax){ $('mErr').textContent='Saisissez un montant entre '+fmtDH(cfg.mMin)+' et '+fmtDH(cfg.mMax)+'.'; ok=false; }
+  if(!isFinite(n) || $('n').value==='' || n<cfg.nMin || n>cfg.nMax || Math.floor(n)!==n){ $('nErr').textContent='Saisissez une durée entière entre '+cfg.nMin+' et '+cfg.nMax+' mois.'; ok=false; }
+  $('out').hidden=!ok;
+  if(!ok) return;
+  var r = state.mode==='agr' ? agrCalc(M,n) : (state.mode==='moumtaz' ? moumtazCalc(M,n) : tpeCalc(state.prod,M,n));
+  var total = r.e*n;
+  $('rEl').textContent = (state.mode==='agr' || state.mode==='moumtaz') ? 'Mensualité (assurance incluse)' : 'Mensualité';
+  $('rE').textContent=fmtDH(r.e);
+  $('rF').textContent=fmtDH(r.f);
+  $('rTot').textContent=fmtDH(total);
+  $('rC').textContent=fmtDH(total-M+r.f);
+
+  var nList = $('notesList');
+  if(nList){
+    nList.innerHTML = '';
+    r.notes.forEach(function(note){
+      var li = document.createElement('li');
+      li.textContent = note;
+      nList.appendChild(li);
+    });
+  }
+}
+
+function openMode(mode){
+  state.mode=mode;
+  $('prodsWrap').hidden = (mode!=='tpe');
+  $('agrWrap').hidden = (mode!=='agr');
+  $('moumtazWrap').hidden = (mode!=='moumtaz');
+  if(mode==='agr'){
+    $('title').textContent='Simulation AGR';
+    show('sim');
+    updateAgrConfig(true);
+    compute();
+  } else if(mode==='moumtaz'){
+    $('title').textContent='Simulation Prêt Moumtaz';
+    show('sim');
+    setConfig({mMin:10000,mMax:50000,nMin:12,nMax:60});
+  } else {
+    $('title').textContent='Simulation TPE';
+    var box=$('prods'); box.innerHTML='';
+    TPE_PRODUCTS.forEach(function(p){
+      var b=document.createElement('button'); b.type='button'; b.className='chip'; b.textContent=p.label; b.setAttribute('aria-pressed','false');
+      b.onclick=function(){ pickProd(p); };
+      box.appendChild(b);
+    });
+    show('sim');
+    pickProd(TPE_PRODUCTS[1]);
+  }
+}
+function pickProd(p){
+  state.prod=p;
+  var btns=$('prods').children;
+  for(var i=0;i<btns.length;i++) btns[i].setAttribute('aria-pressed', TPE_PRODUCTS[i]===p ? 'true':'false');
+  $('title').textContent='Simulation TPE : '+p.label;
+  setConfig({mMin:p.mMin,mMax:p.mMax,nMin:p.nMin,nMax:p.nMax});
+}
+
+$('agrTypeSel').addEventListener('change', function(){
+  state.agrType = this.value;
+  updateAgrConfig(true);
+  compute();
+});
+$('agrClientSel').addEventListener('change', function(){
+  state.agrClient = this.value;
+  updateAgrConfig(true);
+  compute();
+});
+$('agrMaritalSel').addEventListener('change', function(){
+  state.agrMarital = this.value;
+  compute();
+});
+$('moumtazClientSel').addEventListener('change', function(){
+  state.moumtazClient = this.value;
+  compute();
+});
+$('moumtazMaritalSel').addEventListener('change', function(){
+  state.moumtazMarital = this.value;
+  compute();
+});
+
+document.querySelectorAll('[data-go]').forEach(function(b){ b.onclick=function(){ openMode(b.getAttribute('data-go')); }; });
+$('back').onclick=function(){ show('home'); };
+
+$('m').addEventListener('input',function(){ $('mr').value=this.value; compute(); });
+$('mr').addEventListener('input',function(){ $('m').value=this.value; compute(); });
+$('n').addEventListener('input',function(){ $('nr').value=this.value; compute(); });
+$('nr').addEventListener('input',function(){ $('n').value=this.value; compute(); });
+</script>
+</body>
+</html>
